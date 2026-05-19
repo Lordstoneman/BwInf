@@ -1,0 +1,17 @@
+Beispieldatei hund01.txt:
+Die maximale Leinenlänge für Wuffi ist: 4.04 Meter 
+
+Beispieldatei hund02.txt:
+Die maximale Leinenlänge für Wuffi ist: 4.21 Meter 
+
+Beispieldatei hund03.txt:
+Die maximale Leinenlänge für Wuffi ist: 2.24 Meter 
+
+Beispieldatei hund04.txt:
+Die maximale Leinenlänge für Wuffi ist: 1.67 Meter 
+
+Beispieldatei hund05.txt:
+Die maximale Leinenlänge für Wuffi ist: 50.32 Meter 
+
+Beispieldatei hund06.txt:
+Die maximale Leinenlänge für Wuffi ist: 199.57 Meter
