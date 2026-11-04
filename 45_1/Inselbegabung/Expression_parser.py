@@ -135,7 +135,7 @@ class EvalExpr:
         table_entry = expression_table.get(parsed_expr.operation)
         # check for correct amount of args
         if len(table_entry.get("arg_types")) != len(lower_expr_result):
-            raise ValueError(f"Invalid number of arguments for expression {parsed_expr.operation}: {len(table_entry.get('args'))} needed - {len(lower_expr_result)} given")
+            raise ValueError(f"Invalid number of arguments for expression {parsed_expr.operation}: {len(table_entry.get('arg_types'))} needed - {len(lower_expr_result)} given")
         
         # check for correct types of arguments
         for wanted_type, arg in zip(table_entry.get("arg_types"), lower_expr_result):

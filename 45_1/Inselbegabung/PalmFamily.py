@@ -37,8 +37,7 @@ class PalmFamily:
         elif isinstance(palm_uuid2, str):
             merged_list.append(palm_uuid2)
 
-        return merged_list
-
+        return list(set(merged_list))
             
     # -------------------------
     # Relationship Functions
@@ -71,7 +70,7 @@ class PalmFamily:
             return []
                 
         return [palm.get("uuid") for palm in self.palms 
-                if palm.get("male_parent") == father and palm.get("female_parent") == mother]
+                if palm.get("male_parent") == father and palm.get("female_parent") == mother and palm.get("uuid") != palm_uuid]
     
     def half_siblings(self, palm_uuid:str|None) -> list[str]:
         if palm_uuid is None: return []
@@ -88,14 +87,23 @@ class PalmFamily:
         
         if father is None:
             return [palm.get("uuid") for palm in self.palms 
-                    if palm.get("female_parent") == mother]
+                    if palm.get("female_parent") == mother and palm.get("uuid") != palm_uuid]
         if mother is None:
             return [palm.get("uuid") for palm in self.palms 
-                    if palm.get("male_parent") == father]
+                    if palm.get("male_parent") == father and palm.get("uuid") != palm_uuid]
         
-        return [palm.get("uuid") for palm in self.palms 
-                if (palm.get("male_parent") == father) != (palm.get("female_parent") == mother)]
-    
+        return [
+            palm.get("uuid")
+            for palm in self.palms
+            if (
+                father is not None
+                and palm.get("male_parent") == father
+            ) != (
+                mother is not None
+                and palm.get("female_parent") == mother
+            ) and palm.get("uuid") != palm_uuid
+        ]
+            
     # -------------------------
     # Filter Functions
     # - search / filter for specific attributes
@@ -105,8 +113,6 @@ class PalmFamily:
     def oldest(self, palm_uuids:list[str]) -> str|None:
         if len(palm_uuids) == 0:
             return None
-        if len(palm_uuids) == 1:
-            return palm_uuids[1]
         
         # oldest plant means lowest timestamp
         oldest = min(palm_uuids, key=lambda x: self.info(x).get("planted_timestamp"))
@@ -115,8 +121,6 @@ class PalmFamily:
     def youngest(self, palm_uuids:list[str]) -> str|None:
         if len(palm_uuids) == 0:
             return None
-        if len(palm_uuids) == 1:
-            return palm_uuids[1]
         
         # youngest plant means highest timestamp
         youngest = max(palm_uuids, key=lambda x: self.info(x).get("planted_timestamp"))
