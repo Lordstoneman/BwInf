@@ -65,7 +65,7 @@ if __name__ == "__main__":
 
         if prefix_insignificant_rounds:
             print("\tVerlauf:", prefix_insignificant_rounds[0][0])
-            print("\tUnwichtige Runde:", prefix_insignificant_rounds[0][1])
+            print("\tUnwichtige Runde:", prefix_insignificant_rounds[0][1] + 1)
         else:
             print("\tKeine gefunden.")
 
