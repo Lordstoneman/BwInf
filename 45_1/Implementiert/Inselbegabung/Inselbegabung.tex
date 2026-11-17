@@ -1,0 +1,856 @@
+\documentclass[a4paper,10pt,ngerman]{scrartcl}
+\usepackage{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8x]{inputenc}
+\usepackage[a4paper,margin=2.5cm,footskip=0.5cm]{geometry}
+\usepackage{enumitem}
+\usepackage{forest}
+
+% Die nächsten vier Felder bitte anpassen:
+\newcommand{\Aufgabe}{Aufgabe 5: Inselbegabung} % Aufgabennummer und Aufgabennamen angeben
+\newcommand{\TeamId}{00000}                     % Team-ID aus dem PMS angeben
+\newcommand{\TeamName}{Irgenteins}              % Team-Namen angeben
+\newcommand{\Namen}{Max Mustermann}              % Namen der Bearbeiter/-innen dieser Aufgabe angeben
+ 
+% Kopf- und Fußzeilen
+\usepackage{scrlayer-scrpage, lastpage}
+\setkomafont{pageheadfoot}{\large\textrm}
+\lohead{\Aufgabe}
+\rohead{Team-ID: \TeamId}
+\cfoot*{\thepage{}/\pageref*{LastPage}}
+
+% Position des Titels
+\usepackage{titling}
+\setlength{\droptitle}{-1.0cm}
+
+% Für mathematische Befehle und Symbole
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+% Für Bilder
+\usepackage{graphicx}
+
+% Für Algorithmen
+\usepackage{algpseudocode}
+
+% Für Quelltext
+\usepackage{listings}
+\usepackage{color}
+\definecolor{mygreen}{rgb}{0,0.6,0}
+\definecolor{mygray}{rgb}{0.5,0.5,0.5}
+\definecolor{mymauve}{rgb}{0.58,0,0.82}
+\lstset{
+  keywordstyle=\color{blue},commentstyle=\color{mygreen},
+  stringstyle=\color{mymauve},rulecolor=\color{black},
+  basicstyle=\footnotesize\ttfamily,numberstyle=\tiny\color{mygray},
+  keepspaces=true, % keeps spaces in text
+  numbers=left, numbersep=5pt, showspaces=false,showstringspaces=false,
+  showtabs=false, stepnumber=2, tabsize=2, title=\lstname
+}
+\lstdefinelanguage{Bash}{
+  language=sh,
+  morekeywords={
+    if, then, else, elif, fi, for, while, in, do, done,
+    case, esac, function, select, until, time
+  },
+  morecomment=[l]{\#},
+  morestring=[b]',
+  morestring=[b]",
+  sensitive=true
+}
+\lstdefinelanguage{JSON}{
+  morestring=[b]",
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morekeywords={
+    true,
+    false,
+    null
+  },
+  sensitive=true
+}
+
+% Diese beiden Pakete müssen zuletzt geladen werden
+%\usepackage{hyperref} % Anklickbare Links im Dokument
+\usepackage{cleveref}
+
+% Daten für die Titelseite
+\title{\textbf{\Huge\Aufgabe}}
+\author{\LARGE Team-ID: \LARGE \TeamId \\\\
+	    \LARGE Team-Name: \LARGE \TeamName \\\\
+	    \LARGE Bearbeiter/-innen dieser Aufgabe: \\ 
+	    \LARGE \Namen\\\\}
+\date{\LARGE\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+\vspace{0.5cm}
+
+\newpage
+\section{Lösungsidee}
+\label{sec:1}
+\subsection{Modellierung}
+\label{sec:1.1}
+
+Um die Verwandtschaftsverhältnisse einer Dattelpalme festzuhalten, lassen sich folgende Eigenschaften herausstellen:
+\begin{enumerate}
+    \item UUID: eine Id zur Identifikation der Pflanze
+    \item Geschlecht
+    \item Männliches Elternteil
+    \item Weibliches Elternteil
+    \item Indikator, ob die Pflanze bestäubt wurde
+    \item Zeitstempel der Einpflanzung, zur Bestimmung des Alters
+    \item Menge an UUIDs von Pflanzen welche durch diese bestäubt wurde 
+\end{enumerate}
+Die Verwandtschaftsverhältnisse können grundsätzlich allein durch die Kenntnis der Eltern festgestellt werden. So lassen sich durch folgende Operationen die Verwandtschaftsverhältnisse verschiedener Palmen bestimmen:
+\begin{description}
+    \item[\quad $father(palm)$:] Gibt das männliche Elternteil zurück
+    \item[\quad $mother(palm)$:] Gibt das weibliche Elternteil zurück
+    \item[\quad $children(palm)$:] Gibt die Kinder der gegebenen Palme zurück
+    \item[\quad $oldest(palms)$:] Gibt die älteste Palme zurück
+    \item[\quad $youngest(palms)$:] Gibt die jüngste Palme zurück
+    \item[\quad $males(palm)$:] Gibt alle männlichen Palmen der Menge zurück
+    \item[\quad $females(palm)$:] Gibt alle weiblichen Palmen der Menge zurück
+    \item[] Andere Operationen lassen sich durch die Kombination der gerade Definierten erstellen:
+    \item[\quad $siblings(palm)$:] $children(father(palm)) \cap children(mother(palm))$
+    \item[\quad $halfsiblings(palm)$:] $children(father(palm)) \cup children(mother(palm)) \setminus (siblings(palm) \cup {palm})$
+    \item[] Es können zwei Palmen oder Mengen von Palmen in eine Menge zusammengeführt werden
+    \item[\quad $merge(palm/s, palm/s)$:] führt alle gegebenen Palmen zusammen in eine Menge
+\end{description}
+
+\newpage
+\subsection{Sprache der Suchkomponente}
+\label{sec:1.2}
+
+Für diesen Zweck verwenden wir eine DSL (\textit{Domain Specific Language}). Eine DSL besteht aus bestimmten festgelegten Schlüsselwörtern mit sehr einfachen grammatikalischen Regeln. Ein Schlüsselwort des Ausdrucks kann in diesem Fall entweder einem der oben genannten Operationen entsprechen, oder ein Alias aus mehreren der bereits bestehenden Schlüsselwörter um die Ausdrücke zu vereinfachen.
+Für unsere Sprache gelten unter anderem folgende Schlüsselwörter:
+\begin{description}
+    \item[\quad the father of:] $father(palm)$
+    \item[\quad the mother of:] $mother(palm)$
+    \item[\quad the children of:] $children(palm)$
+    \item[\quad the oldest of:] $oldest(palms)$
+    \item[\quad the youngest of:] $youngest(palms)$
+    \item[\quad the males of:] $males(palms)$
+    \item[\quad the females of:] $females(palms)$
+    \item[\quad the siblings of:] $siblings(palm)$
+    \item[\quad the half-siblings of:] $halfsiblings(palm)$
+    \item[\quad and:] $merge(palm/s, palm/s)$ \qquad Hier ist vorab anzunehmen das die Palm(en) nicht wie bei allen anderen am Ende kommen, sondern eine vor, und eine nach dem ''and''
+    \item[\quad the paternal grandfather of:] the father of the father of
+    \item[\quad the maternal grandfather of:] the father of the mother of
+    \item[\quad the paternal grandmother of:] the mother of the father of
+    \item[\quad the maternal grandmother of:] the mother of the mother of
+\end{description}
+Die Grammatik ist ebenfalls recht simpel und besteht nur aus grundsätzlich 3 Regeln:
+\begin{enumerate}
+    \item Nach jedem Ausdruck kommt entweder die UUID einer Palme, oder ein anderer Ausdruck
+    \item Neben dem Schlüsselwort ''and'' können Klammern verwendet werden um erstens die Intention klarer zu machen, aber auch um klar abzugrenzen was zu der momentanen Operation gehört und was Nicht. Grundsätzlich gilt: Klammern vor ''and'' vor anderen Schlüsselwörtern.
+    \item Die Rückgabewerte einer Operation müssen mit den Eingabetypen der nachfolgenden Operation kompatibel sein. Operationen, die eine einzelne Palme erwarten, können daher nicht direkt mit einer Menge von Palmen aufgerufen werden und umgekehrt.
+\end{enumerate}
+Valide Ausdrücke sind beispielsweise:
+\begin{itemize}
+    \item the oldest of the children of the mother of <palm>
+    \item the youngest of the children of the father of the mother of <palm>
+    \item the youngest of the females of the children of the father of the mother of <palm>
+    \item the oldest of (the children of the mother of <palm1> and the youngest of the children of the father of <palm2> and the siblings of <palm3>)
+\end{itemize}
+
+\newpage
+\noindent Um so einen Ausdruck nun zu Verarbeiten, erstellen wir eine Ausdrucksstruktur als Baum. Diese wandelt die Basisausdrücke in ihre Operationen um, sowie erstellt eine klare Struktur welche man danach Rekursiv zurückverfolgen kann um die gesuchte Palme zu erhalten. Am letzten Beispiel der obigen Liste sieht ein solcher Baum wie folgt aus: \par
+\begin{center}
+\begin{forest}
+for tree={
+    align=center,
+    edge={->},
+}
+[$oldest$
+    [$and$
+        [$children$
+            [$mother$
+                [<uuid of palm1>]
+            ]
+        ]
+        [$and$
+            [$youngest$
+                [$children$
+                    [$father$
+                        [<uuid of palm2>]
+                    ]
+                ]
+            ]
+            [$siblings$
+                [<uuid of palm3>]
+            ]
+        ]
+    ]
+]
+\end{forest}
+\end{center}
+\textbf{Anhang:} Hier sind noch mehr Aliase:
+\begin{description}[itemsep=0pt]
+    \item[\quad the youngest sibling of:] the youngest of the siblings of
+    \item[\quad the oldest sibling of:] the oldest of the siblings of
+    \item[\quad the youngest half-sibling of:] the youngest of the half-siblings of
+    \item[\quad the oldest half-sibling of:] the oldest of the half-siblings of
+    \item[\quad the youngest child of:] the youngest of the children of
+    \item[\quad the oldest child of:] the oldest of the children of
+
+    \item[\quad the youngest male of:] the youngest of the males of
+    \item[\quad the oldest male of:] the oldest of the males of
+    \item[\quad the youngest female of:] the youngest of the females of
+    \item[\quad the oldest female of:] the oldest of the females of
+    \item[\quad the youngest son of:] the youngest of the males of the children of
+    \item[\quad the oldest son of:] the oldest of the males of the children of
+    \item[\quad the youngest daughter of:] the youngest of the females of the children of
+    \item[\quad the oldest daughter of:] the oldest of the females of the children of
+    \item[\quad the youngest brother of:] the youngest of the males of the siblings of
+    \item[\quad the oldest brother of:] the oldest of the males of the siblings of
+    \item[\quad the youngest sister of:] the youngest of the females of the siblings of
+    \item[\quad the oldest sister of:] the oldest of the females of the siblings of
+    \item[\quad the youngest half-brother of:] the youngest of the males of the half-siblings of
+    \item[\quad the oldest half-brother of:] the oldest of the males of the half-siblings of
+    \item[\quad the youngest half-sister of:] the youngest of the females of the half-siblings of
+    \item[\quad the oldest half-sister of:] the oldest of the females of the half-siblings of")
+\end{description}
+
+\subsection{Ein- und Ausgabeschnittstelle}
+\label{sec:1.3}
+
+Über die Eingabeschnittstelle wird die modellierte Palme mit ihren Attributen an das System gesendet und dort abgespeichert. Genauso können auch Änderungen vorgenommen werden in dem lediglich die veränderten Informationen an das System gesendet werden.
+Die Auskunftskomponente nimmt die Aussage als Zeichenkette und verarbeitet diese wie in \textit{Sprache der Suchkomponente} beschrieben, zurückgegeben wird das Modell der Palme(n).
+Die Details wie das funktioniert folgen in der \textit{Umsetzung}
+
+\newpage
+\section{Umsetzung}
+\label{sec:2}
+
+\subsection{API}
+\label{sec:2.1}
+
+\subsubsection{Neue Eingabe}
+\label{sec:2.1.1}
+
+Wir nutzen zur Kommunikation HTTPS Queries wie GET, POST und PATCH. Um eine Palme hinzuzufügen, senden wir eine POST-Request zu unserer API an den Endpoint \textit{''/add''}. Beispielsweise über den Befehl
+\begin{lstlisting}[language=Bash]
+  curl -X 'POST' \
+    'http://DOMAIN:PORT/add' \
+    -H 'accept: */*' \
+    -H 'Content-Type: application/json' \
+    -d '{
+      "uuid": "string",
+      "sex": "string",
+      "male_parent": "string",
+      "female_parent": "string",
+      "is_pollinated": true,
+      "planted_timestamp": 0
+    }'
+\end{lstlisting}
+Bei dem die entsprechenden Attribute im JSON-Format übergeben, und als Pydantic-BaseModel verarbeitet werden. Sollten erforderliche Attribute fehlen, wirft das Programm eine HTTPException. Wir schreiben dann ein Model-Dump (python dictionary) der Daten in eine Liste mit allen Palmen. Diese wird regelmäßig in einer Datei abgespeichert und beim erneuten Start des Programms wieder geladen.
+
+\subsubsection{Daten Bearbeiten}
+\label{sec:2.1.2}
+
+Mit einer PATCH Request an den Endpoint \textit{''/update/<uuid>''}, können wir auch spezielle Attribute abändern. Also wenn wir \textit{is\_pollinated} bei einer bestimmten Palme mit der uuid \textit{<uuid>} von \textit{false} auf \textit{true} ändern wollen können wir es über die PATCH Request bspw. so machen:
+\begin{lstlisting}[language=Bash]
+  curl -X 'PATCH' \
+    'http://DOMAIN:PORT/update/<uuid>' \
+    -H 'accept: */*' \
+    -H 'Content-Type: application/json' \
+    -d '{
+      "is_pollinated": true
+    }'
+\end{lstlisting}
+Die Funktion \textit{update\_palm\_database} wird daraufhin aufgerufen und alle Elemente der übergebenen Daten werden in der Palme mit der genannten UUID aktualisiert. Sollte keine dieser Palmen Existieren wird eine HTTPException(409) geworfen. Sollte ein Attribut gegeben sein welches nicht im BaseModel einer Palme vorhanden ist, wird ebenfalls eine Exception(422) geworfen.
+
+\subsubsection{Ausgabekomponente}
+\label{sec:2.1.3}
+
+Die Ausdrücke wie ''the oldest of the children of the mother of <palm>'' werden als String über eine POST-Request an den Endpoint \textit{''/info''}. Der HTTP-Body beinhaltet das BaseModel \textit{InfoExpr}  
+\begin{lstlisting}[language=JSON]
+{
+    "question": "String"
+}
+\end{lstlisting}
+Das System verarbeitet dann die übergebene Aussage (s. \textit{Parsen der Aussage}) und gibt die Attribute der Palme inklusive der UUID usw. in der Response zurück.
+
+\newpage
+\subsection{Parsen der Aussage}
+\label{sec:2.2}
+
+\subsubsection{Precomputing}
+\label{sec:2.2.1}
+
+Vor all dem, vereinfachen wir die gegebene Aussage bzw. den Ausdruck durch das Ersetzen der Aliase welche wir in \textit{Sprache der Suchkomponente} definiert haben. Dafür nutzen wir Pythons str.replace() Methode und ersetzen alle alternativen Schlüsselwörter durch ihre komplizierteren Originale.
+\begin{lstlisting}[language=Python]
+    aliases = [
+        ("alternative keyword", "original keyword")
+    ]
+    for alternative, original in aliases:
+        expr = expr.replace(alternative, original)
+    # s. Parser.replace_aliases()
+\end{lstlisting}
+
+Nun wird der Ausdruck in eine Liste aufgespalten um sie einfacher verarbeiten zu können. Die Klammern werden als einzelne Elemente angesehen weshalb hier auch Leerzeichen hinzugefügt werden.
+\begin{lstlisting}[language=Python]
+    expr = expr.replace("(", " ( ")\
+               .replace(")", " ) ")\
+               .split()
+    # s. Parser.tokenize()
+\end{lstlisting}
+
+\subsubsection{Konstruktion des Ausdrucksbaums}
+\label{sec:2.2.2}
+Die Struktur des Baumes ist gegeben durch eine Dataclass \textit{Expr} mit den Attributen \textit{operation: str} und \textit{child: list[Expr]}.
+Sobald \textit{Parser.parse()} aufgerufen wird, geht das Programm den Ausdruck rekursiv von links nach rechts durch. Die aktuelle Position des Parsers innerhalb der Tokenliste wird durch das Klassenattribut \textit{self.pos} angegeben. \par
+\noindent Grundsätzlich wird auf grund der Vorrangregel zuerst \textit{parse\_and()} aufgerufen. diese verarbeitet den linken Teilbaum (Funktion \textit{parse\_and()}), und sobald es ein ''and'' erkennt, verarbeitet es den rechten Teilbaum, und gibt am Ende \textit{Expr(''and'', [left, right])} zurück. Es sei anzumerken, dass falls kein and erkannt wird, einfach der linke Teilbaum weitergegeben wird, und von der oberen Rekursionsschicht in den Baum eingefügt wird. \par 
+\noindent \textit{parse\_term()} ist nun der eigentliche ''Hauptteil''. Zunächst wird das aktuelle Element des Ausdrucks (Token) betrachtet und mit den bekannten Schlüsselwörtern verglichen: \par
+1. Sei das Token eine Klammer, wird im Ausdruck eins weiter gegangen (\textit{Parser.consume()}), und \textit{parse\_and()} wird aufgerufen, also der bisher Beschriebene Prozess wiederholt. Dann wird noch kontrolliert ob am Ende auch eine '')'', und wenn ja wird ebenfalls im Ausdruck eins weiter gegangen, steht ansonsten wird eine Exception geworfen. \par
+2. Ist dies nicht der Fall wird \textit{parse\_operation()} aufgerufen. diese Verarbeitet das momentan gegebene Token / die Schlüsselwörter. Der daraus entstandene Teilbaum wird auch hier weitergegeben und irgendwo an den Baum angehängt. \par 
+3. Sollte kein solcher Teilbaum vorhanden sein -> die Funktion gab None zurück, muss der gegebene Term die UUID einer Palme sein und es wird ein neues Blatt des Baumes erzeugt, und mit self.consume() automatisch zum nächsten Token gegangen: \textit{Expr(''palm'', [<Token aka UUID>])} \par
+\noindent \textit{parse\_operation()} liest wie schon erwähnt aus den Token das entsprechende Schlüsselwort heraus. Hierfür suchen wir den Operator welcher am besten zu den nächsten paar Token passt, gehen zu dem Token nach dem Letzten dieser. Danach parsen wir den Term welcher auf diesen Operator folgt mit \textit{term = parse\_term()}, und geben \textit{Expr(operator, [child])} zurück. Sollte keiner der Operatoren passen, gibt die Funktion \textit{None} zurück. \par
+\newpage
+\noindent Nach Ausführung erhalten wir einen Ausdrucksbaum wie in \textit{Sprache der Suchkomponente} schon gezeigt. Beziehungsweise, in Python mit der Dataclass eher so dargestellt:
+\begin{lstlisting}[language=Python]
+    Expr(operation='oldest', child=[
+    |   Expr(operation='and', child=[
+    |   |   Expr(operation='children', child=[
+    |   |   |   Expr(operation='mother', child=[
+    |   |   |   |   Expr(operation='palm', child=[
+    |   |   |   |   |   '<palm1>'
+    |   |   |   |   ])
+    |   |   |   ])
+    |   |   ]),
+    |   |   Expr(operation='and', child=[
+    |   |   |   Expr(operation='youngest', child=[
+    |   |   |   |   Expr(operation='children', child=[
+    |   |   |   |   |   Expr(operation='father', child=[
+    |   |   |   |   |   |   Expr(operation='palm', child=[
+    |   |   |   |   |   |   |   '<palm2>'
+    |   |   |   |   |   |   ])
+    |   |   |   |   |   ])
+    |   |   |   |   ])
+    |   |   |   ]),
+    |   |   |   Expr(operation='siblings', child=[
+    |   |   |   |   Expr(operation='palm', child=[
+    |   |   |   |   |   '<palm3>'
+    |   |   |   |   ])
+    |   |   |   ])
+    |   |   ])
+    |   ])
+    ])
+\end{lstlisting}
+
+\subsubsection{Backtracking / finden der gesuchten Palme}
+\label{sec:2.2.3}
+
+Nun wollen wir den entstandenen Baum von den Blättern zur Wurzel die UUIDs auswerten. Das geht mit einem einfachen Backtracking-Algorithmus. Die Funktion \textit{EvalExpr.evaluate\_parsed()} nimmt 2 Argumente. 1. den erstellten Baum, und 2. ein Python-Dictionary. in diesem Dictionary ist für jede Operation hinterlegt: die Python-Funktion welche auf die UUID(s) ausgeführt wird, sowie die Argument-Typen, die die Funktion als Parameter nimmt. Das ist vor allem zum Type-Checking sehr nützlich. ein Dictionary-Eintrag kann wie folgt aussehen:
+\begin{lstlisting}[language=Python]
+    base_expressions = {
+        "father" : {"func":fam.father, "arg_types":[(str,type(None))]}
+    }
+    # fam.father gibt den Vater der Palme zurueck,
+    # und nimmt eine einzige Palm-UUID oder None als Parameter 
+    # type(None) bedeute einfach, das None auch akzeptiert wird
+\end{lstlisting}
+\textit{EvalExpr.evaluate\_parsed()} überprüft, \par
+1. ob die Operation ''palm'' lautet, dann wird nämlich einfach diese UUID, welche sich in \par \noindent \textit{parsed\_expr.child[0]} befindet, zurückgegeben. \par
+2. Falls die gegebene Operation nicht in dem Dictionary vorhanden sein sollte, ist diese invalide und es wird ein \textit{ValueError} geworfen. \par
+3. nun werden die Teilbäume also alle Elemente in \textit{parsed\_expr.child} Rekursiv verarbeitet und die jeweiligen erhaltenen UUIDs in die Liste \textit{lower\_expr\_result} hinzugefügt. Dies geschieht über einen simplen For-Loop welcher über diese Elemente drüber läuft und für diese die Funktion \textit{EvalExpr.evaluate\_parsed()} aufruft. \par
+4. Wir vergleichen nun noch die Menge an Argumenten, welche von der, der Operation zugeordneten Funktion, gebraucht wird, mit der Anzahl an Teilbäumen welche wir haben. Sollte diese nicht passen wird auch hier ein Fehler geworfen. Dann wird nochmal speziell über alle Typen und erwarteten Typen durchlaufen, und mit Hilfe von Pythons \textit{isinstance()} Funktion überprüft, ob die erarteten Typen erfüllt sind. Ist dies aber nicht der Fall für ein Argument wird auch wieder eine Exception geworfen. \par
+5. Wurde nun überraschenderweise kein Fehler entdeckt, führt das Programm die, dem Operator zugeordnete, Funktion mit den Argumenten aus \textit{lower\_expr\_result} aus und gibt den erhaltenen Wert zurück.
+
+\newpage
+\section{Werkzeuge}
+\label{sec:3}
+
+Verwendete Python-Libraries:
+\begin{description}
+    \item[\quad FastAPI, Uvicorn] zum Erstellen und Hosten der API
+    \item[\quad Pydantic] für die BaseModels, diese helfen beim Data-Formatting
+    \item[\quad Einige weitere, hier nicht näher erwähnte integrierte Libraries wie ''json'' und ''dataclasses'']
+\end{description}
+Um verschiedene Möglichkeiten zu finden die Sprachkomponente darzustellen, wurden die KI-Modelle von ''chatgpt.com'' sowie ''duck.ai'' benutzt. Diese halfen ebenfalls in geringem Umfang bei der Erstellung der Doku um eine bessere LaTeX-Syntax zu verwenden. \par
+\noindent Der Implementierungsprozess erfolgte in Visual Studio Code. Zunächst wurden die grundlegenden Operationen in der Datei \textit{PalmFamily.py} implementiert. Anschließend folgte die Entwicklung der Parser-Klassen in \textit{Expression\_parser.py}.  Abschließend wurde in \textit{main.py} eine Schnittstelle auf Basis von FastAPI erstellt.
+
+\section{Beispiele}
+\label{sec:4}
+Abschließend eine kurze Demonstration eines möglichen Arbeitsprozesses mit dem System. Zuerst wollen die beiden Forscher ihre beiden Samen pflanzen. Also tragen sie diese in die Datenbank ein:
+\begin{lstlisting}[language=Bash]
+  curl -X 'POST' \
+    'http://DOMAIN:PORT/add' \
+    -H 'accept: */*' \
+    -H 'Content-Type: application/json' \
+    -d '{
+      "uuid": "00000000-0000-0000-0000-000000000001",
+      "sex": "m",
+      "planted_timestamp": 1788437001,
+      "is_pollinated": false
+    }'
+\end{lstlisting}
+\begin{lstlisting}[language=Bash]
+  curl -X 'POST' \
+    'http://DOMAIN:PORT/add' \
+    -H 'accept: */*' \
+    -H 'Content-Type: application/json' \
+    -d '{
+      "uuid": "00000000-0000-0000-0000-000000000002",
+      "sex": "f",
+      "planted_timestamp": 1788437103,
+      "is_pollinated": false
+    }'
+\end{lstlisting}
+
+Von diesen beiden Pflanzen sind die Eltern nicht bekannt, weshalb diese nicht angegeben werden.
+Sind die beiden Pflanzen nun Ausgewachsen und Blühen, kann man die weibliche nun bestäuben. Das wird ebenfalls im System vermerkt:
+\begin{lstlisting}[language=Bash]
+  curl -X 'POST' \
+    'http://DOMAIN:PORT/update/00000000-0000-0000-0000-000000000002' \
+    -H 'accept: */*' \
+    -H 'Content-Type: application/json' \
+    -d '{
+      "is_pollinated": true
+    }'
+\end{lstlisting}
+
+\newpage
+
+Die neuen Samen welche die Forscher nun haben können sie wieder einpflanzen, und sie neu eintragen:
+\begin{lstlisting}[language=Bash]
+  curl -X 'POST' \
+    'http://DOMAIN:PORT/add' \
+    -H 'accept: */*' \
+    -H 'Content-Type: application/json' \
+    -d '{
+      "uuid": "00000000-0000-0000-0000-000000000003", 
+      "sex": "m", 
+      "male_parent": "00000000-0000-0000-0000-000000000001", 
+      "female_parent": "00000000-0000-0000-0000-000000000002", 
+      "planted_timestamp": 1818775478, 
+      "is_pollinated": false
+    }'
+\end{lstlisting}
+
+\noindent Nachdem die beiden Forscher bereits 20 Jahre auf der Insel gestrandet sind, möchten sie nun aus einem unerfindlichen Grund herausfinden, wer der jüngste Bruder von der Ältesten Palme aus den Kindern der Großmutter väterlicherseits von der Palme mit der UUID 91c2ba8f-6737-4039-9144-69970ab9541d, sowie dem Vater der selben Palme ist.
+Zunächst übersetzen sie diesen Satz in die Sprache der Auskunftskomponente und erhalten 
+\begin{center}
+    ''the youngest brother of the oldest of (the children of the paternal grandmother of 91c2ba8f-6737-4039-9144-69970ab9541d and the father of 91c2ba8f-6737-4039-9144-69970ab9541d)''
+\end{center}
+diesen Satz übergeben sie nun dem entsprechenden Endpoint:
+\begin{lstlisting}[language=Bash]
+  curl -X 'POST' \
+    'http://DOMAIN:PORT/info' \
+    -H 'accept: */*' \
+    -H 'Content-Type: application/json' \
+    -d '{
+      "question": "the youngest brother of the oldest of (the children of the 
+                   paternal grandmother of 91c2ba8f-6737-4039-9144-69970ab9541d 
+                   and the father of 91c2ba8f-6737-4039-9144-69970ab9541d)"
+    }'
+\end{lstlisting}
+Dieser gibt daraufhin die entsprechende Auskunft zurück:
+\begin{lstlisting}[language=JSON]
+{
+  "message": "Palm(s) found",
+  "answer": "0c6f1d5c-b29b-48fc-b173-e24a6efc565b"
+}
+\end{lstlisting}
+Wir nutzen hier einen generierten Familienbaum in \textit{plants.json}.
+Sollte keine solche Verwandtschaft gefunden werden (bspw.: \textit{the father of 00000000-0000-0000-0000-000000000001}), wird dies entsprechend zurückgegeben:
+\begin{lstlisting}[language=JSON]
+{
+  "message": "No such palm(s) found!"
+}
+\end{lstlisting}
+
+
+
+
+\newpage
+\section{Quellcode}
+\label{sec:5}
+
+\begin{lstlisting}[language=Python, caption=Class PalmFamily]
+# -------------------------
+# Has all the operation Functions defined
+# -------------------------
+class PalmFamily:
+    def __init__(self, family_filename:str):
+        self.palms : list = None
+        self.palms_map : dict = dict()
+        self.load_family(family_filename) # loads the json from file
+
+    # -------------------------
+    # Information/Merge Functions
+    # - grab information for a specific palm
+    # - merge 2 palms into an object of multiple palms
+    #   or merge 2 sets of palm trees
+    # -------------------------
+
+    def info(self, palm_uuid:str):
+        return self.palms_map.get(palm_uuid)
+    
+    def merge(
+        self,
+        palm_uuid1:None|str|list[str],
+        palm_uuid2:None|str|list[str]
+    ) -> list[str]:
+        merged_list = []
+
+        if isinstance(palm_uuid1, list):
+            merged_list.extend(palm_uuid1)
+        elif isinstance(palm_uuid1, str):
+            merged_list.append(palm_uuid1)
+
+        if isinstance(palm_uuid2, list):
+            merged_list.extend(palm_uuid2)
+        elif isinstance(palm_uuid2, str):
+            merged_list.append(palm_uuid2)
+
+        return list(set(merged_list))
+
+            
+    # -------------------------
+    # Relationship Functions
+    # - return one or multiple palm(s) which are in 
+    #   some way related to the given one
+    # -------------------------
+
+    def father(self, palm_uuid:str|None) -> str|None:
+        if palm_uuid is None: return None
+        return self.info(palm_uuid).get("male_parent")
+
+    def mother(self, palm_uuid:str|None) -> str|None:
+        if palm_uuid is None: return None
+        return self.info(palm_uuid).get("female_parent")
+    
+    def children(self, palm_uuid:str|None)-> list[str]:
+        if palm_uuid is None: return []
+        return [palm.get("uuid") for palm in self.palms
+                if palm.get("male_parent") == palm_uuid
+                   or palm.get("female_parent") == palm_uuid]
+    
+    def siblings(self, palm_uuid:str|None) -> list[str]:
+        if palm_uuid is None: return []
+        # could be build from mother.children intersecting father.children
+        # but to prevent unneccessary looping through the database that is not done
+
+        palm = self.info(palm_uuid)
+        father = palm.get("male_parent")
+        mother = palm.get("female_parent")
+        # if either mother or father are'nt set, siblings cant be detected!
+        if father is None or mother is None:
+            return []
+                
+        return [palm.get("uuid") for palm in self.palms 
+                if palm.get("male_parent") == father 
+                   and palm.get("female_parent") == mother
+                   and palm.get("uuid") != palm_uuid]
+    
+    def half_siblings(self, palm_uuid:str|None) -> list[str]:
+        if palm_uuid is None: return []
+        # could be build from mother.children union father.children except palm.siblings
+        # but to prevent unneccessary looping through the database that is not done
+
+        palm = self.info(palm_uuid)
+        father = palm.get("male_parent")
+        mother = palm.get("female_parent")
+        # if mother and father aren't set, no half-siblings are detectable
+        # if only one is set, this side will be taken
+        if father is None and mother is None:
+            return []
+        
+        if father is None:
+            return [palm.get("uuid") for palm in self.palms 
+                    if palm.get("female_parent") == mother
+                    and palm.get("uuid") != palm_uuid]
+        if mother is None:
+            return [palm.get("uuid") for palm in self.palms 
+                    if palm.get("male_parent") == father
+                    and palm.get("uuid") != palm_uuid]
+        
+        return [
+            palm.get("uuid")
+            for palm in self.palms
+            if (
+                father is not None
+                and palm.get("male_parent") == father
+            ) != (
+                mother is not None
+                and palm.get("female_parent") == mother
+            )
+            and palm.get("uuid") != palm_uuid
+        ]
+    
+    # -------------------------
+    # Filter Functions
+    # - search / filter for specific attributes
+    #   in a list of multiple palms
+    # -------------------------
+    
+    def oldest(self, palm_uuids:list[str]) -> str|None:
+        if len(palm_uuids) == 0:
+            return None
+        
+        # oldest plant means lowest timestamp
+        oldest = min(palm_uuids, key=lambda x: self.info(x).get("planted_timestamp"))
+        return oldest
+    
+    def youngest(self, palm_uuids:list[str]) -> str|None:
+        if len(palm_uuids) == 0:
+            return None
+        
+        # youngest plant means highest timestamp
+        youngest = max(palm_uuids, key=lambda x: self.info(x).get("planted_timestamp"))
+        return youngest
+    
+    def males(self, palm_uuids:list[str]) -> list[str]:
+        return [palm for palm in palm_uuids if self.info(palm).get("sex") == "m"]
+    def females(self, palm_uuids:list[str]) -> list[str]:
+        return [palm for palm in palm_uuids if self.info(palm).get("sex") == "f"]
+\end{lstlisting}
+
+\newpage
+\begin{lstlisting}[language=Python, caption=Class Parser]
+    class Parser:
+    def __init__(self, expr:str, operators:dict, aliases:list):
+        # precompute the expression
+        self.aliases = aliases
+        expr = self.replace_aliases(expr)
+
+        # parse it in Expr tree
+        self.tokens = self.tokenize(expr)
+        self.operators = operators
+    
+    def replace_aliases(self, expr):
+        for alternative, original in self.aliases:
+            expr = expr.replace(alternative, original)
+        return expr
+
+    # split the espression for easier parsing
+    def tokenize(self, expr:str) -> list[str]:
+        return expr.replace("(", " ( ")\
+                .replace(")", " ) ")\
+                .split()
+    
+    # -------------------------
+    # Parse expressions
+    # -------------------------
+    # get the token at the current position
+    def peek(self) -> str|None:
+        if self.pos >= len(self.tokens):
+            return None
+        return self.tokens[self.pos]
+
+    # get the token and then move one position further with the parsing
+    def consume(self) -> str:
+        token = self.peek()
+
+        if token is None:
+            raise ValueError("Unexpected end of expression!")
+
+        self.pos += 1
+        return token
+
+    def parse(self):
+        expr = self.parse_and()
+
+        if self.peek() is not None:
+            raise ValueError(f"Unexpected token: {self.peek()}")
+
+        return expr
+
+    def parse_and(self):
+        left = self.parse_term()
+
+        if self.peek() == "and":
+            self.consume()
+            right = self.parse_and()
+            return Expr("and", [left, right])
+
+        return left
+
+    # Parse operations / parentheses / values
+    def parse_term(self):
+        token = self.peek()
+
+        if token is None:
+            raise ValueError("Expected expression")
+
+        # Parentheses
+        if token == "(":
+            self.consume()
+            expr = self.parse_and()
+            if self.peek() != ")":
+                raise ValueError(f"Expected ')', got {self.peek()!r}")
+
+            self.consume()
+            return expr
+
+        # Operation
+        operation = self.parse_operation()
+        if operation is not None:
+            return operation
+
+        # Otherwise it's a value
+        return Expr("palm", [self.consume()])
+
+    # Find an operation
+    def parse_operation(self):
+        for phrase, operator in self.operators:
+            words = phrase.split()
+
+            if self.tokens[self.pos:len(words)] == words:
+                self.pos += len(words)
+                child = self.parse_term()
+                return Expr(operator, [child])
+
+        return None
+\end{lstlisting}
+\begin{lstlisting}[language=Python, caption=Class ExalExpr]
+class EvalExpr:
+    def evaluate_parsed(parsed_expr:Expr, expression_table:dict) -> None|str|list[str]:
+        if parsed_expr.operation == "palm":
+            return parsed_expr.child[0]
+        
+        if parsed_expr.operation not in expression_table.keys():
+            raise ValueError(f"Unexpected keyword: {parsed_expr.operation}")
+        
+        # collect the results of the sub expressions
+        lower_expr_result = []
+        for expr in parsed_expr.child:
+            lower_expr_result.append(EvalExpr.evaluate_parsed(expr, expression_table))
+
+        table_entry = expression_table.get(parsed_expr.operation)
+        # check for correct amount of args
+        if len(table_entry.get("arg_types")) != len(lower_expr_result):
+            raise ValueError(f"Invalid number of arguments for expression \
+                {parsed_expr.operation}: {len(table_entry.get('arg_types'))} needed \
+                - {len(lower_expr_result)} given")
+        
+        # check for correct types of arguments
+        for wanted_type, arg in zip(table_entry.get("arg_types"), lower_expr_result):
+            if not isinstance(arg, wanted_type):
+                raise ValueError(f"Invalid argument types for expression\
+                    {parsed_expr.operation}, Invalid Type: {type(arg)} 
+                    - wanted {wanted_type}")
+
+        # call the corresponding function with the previous results as arguments
+        return table_entry.get("func")(*lower_expr_result)
+\end{lstlisting}
+\begin{lstlisting}[language=python, caption=The Defined Operations/Expressions/Aliases]
+aliases = [
+    # grandparents
+    ("the paternal grandmother of", "the mother of the father of"),
+    ("the maternal grandmother of", "the mother of the mother of"),
+    ("the paternal grandfather of", "the father of the father of"),
+    ("the maternal grandfather of", "the father of the mother of"),
+    # simpler filters of gender
+    ("the sons of", "the males of the children of"),
+    ("the daughters of", "the females of the children of"),
+    ("the brothers of", "the males of the siblings of"),
+    ("the sisters of", "the females of the siblings of"),
+    ("the half-brothers of", "the males of the half-siblings of"),
+    ("the half-sisters of", "the females of the half-siblings of"),
+    # simpler filter of multiples
+    ("the youngest sibling of", "the youngest of the siblings of"),
+    ("the oldest sibling of", "the oldest of the siblings of"),
+    ("the youngest half-sibling of", "the youngest of the half-siblings of"),
+    ("the oldest half-sibling of", "the oldest of the half-siblings of"),
+    ("the youngest child of", "the youngest of the children of"),
+    ("the oldest child of", "the oldest of the children of"),
+    # combination of multiples and gender
+    ("the youngest male of", "the youngest of the males of"),
+    ("the oldest male of", "the oldest of the males of"),
+    ("the youngest female of", "the youngest of the females of"),
+    ("the oldest female of", "the oldest of the females of"),
+    ("the youngest son of", "the youngest of the males of the children of"),
+    ("the oldest son of", "the oldest of the males of the children of"),
+    ("the youngest daughter of", "the youngest of the females of the children of"),
+    ("the oldest daughter of", "the oldest of the females of the children of"),
+    ("the youngest brother of", "the youngest of the males of the siblings of"),
+    ("the oldest brother of", "the oldest of the males of the siblings of"),
+    ("the youngest sister of", "the youngest of the females of the siblings of"),
+    ("the oldest sister of", "the oldest of the females of the siblings of"),
+    ("the youngest half-brother of", "the youngest of the males of the half-siblings of"),
+    ("the oldest half-brother of", "the oldest of the males of the half-siblings of"),
+    ("the youngest half-sister of", "the youngest of the females of the half-siblings of"),
+    ("the oldest half-sister of", "the oldest of the females of the half-siblings of")
+]
+operators = [
+    ("the father of", "father"),
+    ("the mother of", "mother"),
+    ("the children of", "children"),
+    ("the siblings of", "siblings"),
+    ("the half-siblings of", "half_siblings"),
+    ("the oldest of", "oldest"),
+    ("the youngest of", "youngest"),
+    ("the males of", "males"),
+    ("the females of", "females"),
+    ("and", "and")
+]
+base_expressions = {
+    "father" : {"func":palm_family.father, "arg_types":[(str,type(None))]},
+    "mother" : {"func":palm_family.mother, "arg_types":[(str,type(None))]},
+    "children" : {"func":palm_family.children, "arg_types":[(str,type(None))]},
+    "siblings" : {"func":palm_family.siblings, "arg_types":[(str,type(None))]},
+    "half_siblings" : {"func":palm_family.half_siblings, "arg_types":[(str,type(None))]},
+    "oldest" : {"func":palm_family.oldest, "arg_types":[list]},
+    "youngest" : {"func":palm_family.youngest, "arg_types":[list]},
+    "males" : {"func":palm_family.males, "arg_types":[list]},
+    "females" : {"func":palm_family.females, "arg_types":[list]},
+    "and" : {"func":palm_family.merge, 
+             "arg_types":[(list,str,type(None)),(list,str,type(None))]}
+}
+\end{lstlisting}
+
+\begin{lstlisting}[language=Python, caption=The FastAPI Endpoints]
+class DatePalm(BaseModel):
+    uuid:str
+    sex:str
+    male_parent:str|None = None
+    female_parent:str|None = None
+    is_pollinated:bool
+    planted_timestamp:int
+
+class InfoExpr(BaseModel):
+    question:str
+
+app = FastAPI()
+
+@app.post("/info")
+async def grab_palm_info(data:InfoExpr):
+    answer = get_info_from_expr(data.question)
+    if answer is None or answer == []:
+        return {"message": "No such palm(s) found!"}
+
+    return {"message":"Palm(s) found", "answer":answer}
+
+@app.post("/add")
+async def add_palm(palm : DatePalm):
+    for existing_palm in palm_family.palms:
+        if existing_palm.get("uuid") == palm.uuid:
+            raise HTTPException(
+                status_code=409, 
+                detail="palm has already been added ( equal uuid )"
+            )
+    add_new_palm(palm)
+    return {"message":"New palm received", "data":palm.model_dump()}
+
+@app.patch("/update/{palm_uuid}")
+async def update_palm(palm_uuid: str, data: dict):
+    database_index = -1
+    for idx, existing_palm in enumerate(palm_family.palms):
+        if existing_palm.get("uuid") == palm_uuid:
+            database_index = idx
+    
+    if database_index == -1:
+        raise HTTPException(status_code=409, detail="the given palm does not exist")
+    
+    update_palm_database(palm_uuid, database_index, data)
+
+    return {"message":"Palm successfully updated", "user":data}
+\end{lstlisting}
+
+\end{document}
