@@ -1,0 +1,251 @@
+\documentclass[a4paper,10pt,ngerman]{scrartcl}
+\usepackage{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8x]{inputenc}
+\usepackage[a4paper,margin=2.5cm,footskip=0.5cm]{geometry}
+
+% Die nächsten vier Felder bitte anpassen:
+\newcommand{\Aufgabe}{Aufgabe 3: Spielpunkte} % Aufgabennummer und Aufgabennamen angeben
+\newcommand{\TeamId}{00000}                       % Team-ID aus dem PMS angeben
+\newcommand{\TeamName}{Irgenteins}                 % Team-Namen angeben
+\newcommand{\Namen}{Max Mustermann}           % Namen der Bearbeiter/-innen dieser Aufgabe angeben
+ 
+% Kopf- und Fußzeilen
+\usepackage{scrlayer-scrpage, lastpage}
+\setkomafont{pageheadfoot}{\large\textrm}
+\lohead{\Aufgabe}
+\rohead{Team-ID: \TeamId}
+\cfoot*{\thepage{}/\pageref{LastPage}}
+
+% Position des Titels
+\usepackage{titling}
+\setlength{\droptitle}{-1.0cm}
+
+% Für mathematische Befehle und Symbole
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+% Für Bilder
+\usepackage{graphicx}
+
+% Für Algorithmen
+\usepackage{algpseudocode}
+
+% Für Quelltext
+\usepackage{listings}
+\usepackage{color}
+\definecolor{mygreen}{rgb}{0,0.6,0}
+\definecolor{mygray}{rgb}{0.5,0.5,0.5}
+\definecolor{mymauve}{rgb}{0.58,0,0.82}
+\lstset{
+  keywordstyle=\color{blue},commentstyle=\color{mygreen},
+  stringstyle=\color{mymauve},rulecolor=\color{black},
+  basicstyle=\footnotesize\ttfamily,numberstyle=\tiny\color{mygray},
+  captionpos=, % sets the caption-position to bottom
+  keepspaces=true, % keeps spaces in text
+  numbers=left, numbersep=5pt, showspaces=false,showstringspaces=true,
+  showtabs=false, stepnumber=2, tabsize=2, title=\lstname
+}
+
+% Diese beiden Pakete müssen zuletzt geladen werden
+%\usepackage{hyperref} % Anklickbare Links im Dokument
+\usepackage{cleveref}
+
+% Daten für die Titelseite
+\title{\textbf{\Huge\Aufgabe}}
+\author{\LARGE Team-ID: \LARGE \TeamId \\\\
+	    \LARGE Team-Name: \LARGE \TeamName \\\\
+	    \LARGE Bearbeiter/-innen dieser Aufgabe: \\ 
+	    \LARGE \Namen\\\\}
+\date{\LARGE\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+\vspace{0.5cm}
+
+\newpage
+\section{Lösungsidee}
+\label{sec:1}
+Sei $p_{win}$ die benötigte Punktzahl zum gewinnen des Spiels, ist für eine Runde $i \in \mathbb{N}^*$ (kleiner gleich der Gesamtrundenzahl $n$) $p_i$ die in dieser Runde zu erreichenden Punkte und $w_i \in \left\{0,1\right\}$ der Gewinnstatus. Das Spiel gilt als gewonnen, wenn für
+\begin{equation}
+    p(x) := \sum_{i=1}^{x} w_i p_i
+\end{equation}
+\begin{equation}
+    p(n) \geq p_{win}
+\end{equation}
+erfüllt ist. \par
+
+Eine Runde $i$ ist für den \textbf{ganz speziellen Spielverlauf} (feste $w_r$, $\forall r \in \{1,\dots,n\}, r \ne i$) unwichtig, wenn unabhängig von $w_i$ das Ergebnis des Spiels das selbe bleibt. Verallgemeinert, wenn 
+\begin{equation}
+    (p(n) - p_i \geq p_{win}) \leftrightarrow (p(n) \geq p_{win})
+\end{equation} \par
+Ist die gewünschte Punktzahl schon vor Runde $n$ erreicht und damit Das Spiel gewonnen, gelten die Runden für diesen Spielverlauf danach nicht mehr als ''unwichtig'' (Das selbe gilt wenn das Spiel nicht mehr gewonnen werden kann und somit Automatisch das Spiel direkt verloren ist). Die Runden danach können wir trotzdem mitzählen, da diese das Ergebnis nicht mehr beeinflussen. Das Ermöglicht eine einfachere Darstellung des Problems auf Kosten der Effizienz des Algorithmus. Dieser Verlust sei jedoch für kleine Eingaben zu vernachlässigen. \par
+Der schnellste Weg ein Spiel zu gewinnen, ist jede Runde zu gewinnen. Daher ist die minimale Rundenanzahl
+\begin{equation}
+    n_{min} = \min \{m \mid p(m)\geq p_{win} : w = 1^n\}
+\end{equation}
+
+Eine Runde $i$ im \textbf{allgemeinen Spielverlauf} hingegen (alle Kombinationen an Runden-siegen. also jeder mögliche Spielverlauf) ist als unwichtig anzusehen, wenn $(3)$ für alle $w \in \{0,1\}^n$ gilt. Daraus ergibt sich:
+\begin{equation}
+    \bigwedge_{w \in \{0,1\}^n} ((p(n)- p_i \geq p_{win}) \leftrightarrow (p(n) \geq p_{win}))
+\end{equation} \par
+
+bei einem \textbf{spezieller Spielverlauf}, welcher in der Aufgabenstellung gefordert ist, ist im Gegensatz zum ''ganz speziellen Spielverlauf'', nur die Runden gegeben, welche bis zu $i$ gespielt wurden. Also suchen wir einen Präfix-verlauf $v_p$ ($\in \{0,1\}^{1-i}$) vor einer Runde $i$ des gesamten Spielverlaufs, bei welchem für alle Suffixe $v_s$ (die Runden nach $i$), $w_i$ das Ergebnis nicht beeinflusst. \par
+Die Spielverläufe, welche nun abgesucht werden müssen, wären daher der vorgegebene Präfix, sowie die Ergebnisse für i, und alle möglichen $v_s$:
+\begin{equation}
+    W := v_p \times \{0,1\}^{n-i+1}
+\end{equation} \par
+
+Wir erhalten eine Gleichung Ähnlich zu $(5)$:
+\begin{equation}
+    \bigwedge_{w \in W} ((p(n)- p_i \geq p_{win}) \leftrightarrow (p(n) \geq p_{win}))
+\end{equation} \par
+
+Zum Finden eines Präfixes mit einer unwichtigen Runde, suchen wir ein $i$ und $v_p$ welches $(7)$ erfüllt. Suchen wir eine Runde für alle Spielverläufe, wird hingegen ein $i$ gesucht, welches $(5)$ erfüllt.
+
+\newpage
+\section{Umsetzung}
+\label{sec:2}
+
+Die Umsetzung erfolgt in Python. Für den Algorithmus ist einzig die Funktion \textit{search\_prefix\_rounds} wichtig. Diese nimmt die Anzahl der Runden, Punkte die die Runden geben als Liste, sowie die Benötigte Punktzahl zum gewinnen als Parameter. Zurückgegeben werden 2 Listen:
+\begin{enumerate}
+    \item Runden welche für alle Spielverläuft unnötig sind
+    \item Tupel mit dem Angefangenem Spielverlauf sowie der Runde welche für den Rest des Spiels unwichtig ist.
+\end{enumerate}
+
+Es werden mit einer for-Schleife alle Runden $round$ geprüft. In dieser wird weiter mit 2 Verschachtelten for-Schleifen, erst die Präfixe, dann die ganzen möglichen Suffixe abgesucht. Dafür benutzen wir die Funktion \textit{product} aus der Bibliothek \textit{Itertools}. Dann berechnen wir für jede der entstandenen Sequenzen:
+\begin{lstlisting}[language=python]
+        sequence = prefix_sequence + suffix_sequence
+\end{lstlisting}
+
+Die Gesamtpunktzahl für die Sequenz wird mit der \textit{sum} Funktion berechnet. ist nun
+\begin{lstlisting}[language=python]
+        (sum_points - points >= goal_points) != (sum_points >= goal_points)
+\end{lstlisting}
+erfüllt, wissen wir das dieser Präfix keine unwichtige Runde hat, weshalb zum Nächsten gesprungen wird.
+Läuft die Suffix-Schleife jedoch erfolgreich durch, wird diese Runde und der Präfix an die 2. Liste angefügt. \par
+Nachdem Die Präfix-Schleife ebenfalls durchgelaufen ist, wird überprüft, ob für alle Präfixe dieser Runde die Runde unwichtig war. Ist das der Fall, wird die Runde zur 1. Liste hinzugefügt.
+Zuletzt werden die beiden Listen zurückgegeben.
+
+\section{Werkzeuge}
+\label{sec:3}
+Zum Schreiben des Programms wurde Visual-Studio-Code benutzt. Um die generation der Sequenzen zu Erleichtern, wurde die Bibliothek \textit{itertools} benutzt. \par
+Die Vorgehensweise zum Lösen der Aufgabe entspricht der Reihenfolge der Doku.
+\newpage
+\section{Beispiele}
+\label{sec:4}
+Notiz: Ein Spielverlauf wird als n-Tupel ausgegeben. Ein Element := eine Runde, 1 ist gewonnen, 0 ist verloren. Die Runden starten bei 1.
+\begin{verbatim}
+punkte00.txt
+    Eine unwichtige Runde mit Spielverlauf:
+    	Verlauf: (0, 0)
+    	Unwichtige Runde: 3
+    Unwichtige Runden bei jedem Spielverlauf:
+    	Keine gefunden.
+
+punkte01.txt
+    Eine unwichtige Runde mit Spielverlauf:
+    	Verlauf: (0, 0, 0, 0)
+    	Unwichtige Runde: 5
+    Unwichtige Runden bei jedem Spielverlauf:
+    	Keine gefunden.
+
+punkte02.txt
+    Eine unwichtige Runde mit Spielverlauf:
+    	Verlauf: (0, 0)
+    	Unwichtige Runde: 3
+    Unwichtige Runden bei jedem Spielverlauf:
+    	Keine gefunden.
+
+punkte03.txt
+    Eine unwichtige Runde mit Spielverlauf:
+    	Verlauf: (0, 1)
+    	Unwichtige Runde: 3
+    Unwichtige Runden bei jedem Spielverlauf:
+    	Keine gefunden.
+
+punkte04.txt
+    Eine unwichtige Runde mit Spielverlauf:
+    	Verlauf: (0, 0, 0, 0, 0, 0, 0, 0)
+    	Unwichtige Runde: 9
+    Unwichtige Runden bei jedem Spielverlauf:
+    	Keine gefunden.
+    
+punkte05.txt
+    Eine unwichtige Runde mit Spielverlauf:
+    	Verlauf: (1, 1, 1, 1, 1, 1, 1, 1, 1)
+    	Unwichtige Runde: 10
+    Unwichtige Runden bei jedem Spielverlauf:
+    	Keine gefunden.
+
+punkte06.txt
+    Eine unwichtige Runde mit Spielverlauf:
+    	Verlauf: (0, 0, 0)
+    	Unwichtige Runde: 4
+    Unwichtige Runden bei jedem Spielverlauf:
+    	Keine gefunden.
+
+\end{verbatim}
+\newpage
+\textbf{Eigene Beispiele}
+\begin{verbatim}
+2
+2 3
+6
+ex00.txt (Das Spiel kann nicht gewonnen werden -> alle Runden sind unwichtig)
+    Eine unwichtige Runde mit Spielverlauf:
+    	Verlauf: ()
+    	Unwichtige Runde: 1
+    Unwichtige Runden bei jedem Spielverlauf:
+    	 1 2
+
+2
+0 5
+5
+ex01.txt (Eine Runde ist in keinem Spielverlauf wichtig)
+    Eine unwichtige Runde mit Spielverlauf:
+    	Verlauf: ()
+    	Unwichtige Runde: 1
+    Unwichtige Runden bei jedem Spielverlauf:
+    	 1
+\end{verbatim}
+
+\section{Quellcode}
+\label{sec:5}
+\begin{lstlisting}[language=python]
+def search_prefix_rounds(round_count, round_points, goal_points):
+    general_insignificant_rounds = []   # rounds start at 0 not 1
+    prefix_insignificant_rounds = []
+
+    # loop Rounds
+    for round, points in enumerate(round_points):
+        general_round_significant = True
+
+        # Loop possible prefix rounds
+        for prefix_sequence in itertools.product((0,1), repeat=round):
+            prefix_round_significant = True
+
+            # loop rest of the game
+            for suffix_sequence in itertools.product((0,1), repeat=round_count - round):
+                sequence = prefix_sequence + suffix_sequence
+                sum_points = sum(sequence[k]*round_points[k] for k in range(round_count))
+
+                if (sum_points - points >= goal_points) != (sum_points >= goal_points):
+                    prefix_round_significant = False
+                    break
+
+            if prefix_round_significant:
+                prefix_insignificant_rounds.append((prefix_sequence, round))
+            else:
+                general_round_significant = False
+
+        if general_round_significant:
+            general_insignificant_rounds.append(round)
+
+    return general_insignificant_rounds, prefix_insignificant_rounds
+\end{lstlisting}
+
+\end{document}
