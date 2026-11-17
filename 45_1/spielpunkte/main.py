@@ -51,8 +51,8 @@ def search_prefix_rounds(round_count, round_points, goal_points):
 #             print(round)
 
 if __name__ == "__main__":
-    for i in range(7):
-        filename = f"testfiles/punkte0{i}.txt"
+    for i in range(4):
+        filename = f"own_examples/ex0{i}.txt"
         round_count, round_points, goal_points = readfile(filename)
         print()
         print(filename)
